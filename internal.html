@@ -139,6 +139,7 @@ function buildDash(){
   [['by_source','Completes by source'],['by_country','Completes by country'],['daily','Completes by day'],['dropoff','Drop-off: last question reached (incompletes)']]
    .forEach(([k,t])=>{const d=el('div',null,'card'); d.appendChild(el('h2',t)); const b=el('div'); b.id='b-'+k; d.appendChild(b); c.appendChild(d);});
   s.appendChild(c);
+  const qd=el('div'); qd.id='quotas'; s.appendChild(qd);
 }
 function bars(id, arr){
   const box=$(id); box.textContent='';
@@ -155,6 +156,31 @@ async function refresh(){
    .forEach(([l,v])=>{const d=el('div',null,'kpi'); d.appendChild(el('b',String(v))); d.appendChild(el('span',l)); k.appendChild(d);});
   ['by_source','by_country','daily','dropoff'].forEach(x=>bars('b-'+x,data[x]));
   $('upd').textContent='Updated '+new Date().toLocaleTimeString();
+  loadQuotas();
+}
+async function loadQuotas(){
+  const box=$('quotas'); if(!box) return;
+  const {data,error}=await sb.from('quota_progress').select('dimension,sort_order,label,quota,quota_type,achieved,deficit').order('dimension').order('sort_order');
+  if(error||!data) return;
+  box.textContent='';
+  const order=['Country','Industry','Employee size','Job title'];
+  const wrap=el('div',null,'cols');
+  order.forEach(dim=>{
+    const rows=data.filter(r=>r.dimension===dim); if(!rows.length) return;
+    const card=el('div',null,'card'); card.appendChild(el('h2','Quota: '+dim));
+    const t=el('table'); const h=el('tr'); ['Cell','Quota','Achieved','Deficit','Type'].forEach(x=>h.appendChild(el('th',x))); t.appendChild(h);
+    let tq=0,ta=0;
+    rows.forEach(r=>{
+      const sub=r.label.startsWith(' ');
+      const tr=el('tr');
+      [r.label.trim(), r.quota==null?'':r.quota, r.achieved, r.deficit==null?'':r.deficit, r.quota_type||''].forEach((v,i)=>{const td=el('td',String(v)); if(sub&&i===0) td.style.paddingLeft='24px'; if(i===3&&r.deficit!=null&&r.deficit<=0) td.className='ok'; tr.appendChild(td);});
+      t.appendChild(tr);
+      if(!sub){ if(r.quota!=null) tq+=r.quota; ta+=r.achieved; }
+    });
+    if(dim!=='Industry'){ const tr=el('tr'); ['Total',tq,ta,tq-ta,''].forEach(v=>{const td=el('td',String(v)); td.style.fontWeight='bold'; tr.appendChild(td);}); t.appendChild(tr); }
+    card.appendChild(t); wrap.appendChild(card);
+  });
+  box.appendChild(wrap);
 }
 
 /* ---------- QC ---------- */
