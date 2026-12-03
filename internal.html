@@ -28,6 +28,10 @@ table{border-collapse:collapse;width:100%;font-size:12px}
 th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px;position:sticky;top:0}
 td{border-bottom:1px solid var(--line);padding:6px 8px;word-wrap:break-word;max-width:260px}
 .scroll{max-height:380px;overflow:auto}
+table.qt th{background:var(--blue);color:#fff}
+table.qt td{background:#fff}
+table.qt tr.tot td{background:#eaf1fb}
+table.qt td:not(:first-child),table.qt th:not(:first-child){text-align:right;width:80px}
 button.p,button.s{padding:8px 14px;border-radius:6px;border:1px solid var(--blue);cursor:pointer;font-size:13px}
 button.p{background:var(--blue);color:#fff}button.s{background:#fff;color:var(--blue)}
 button:disabled{opacity:.5;cursor:default}
@@ -160,7 +164,7 @@ async function refresh(){
 }
 async function loadQuotas(){
   const box=$('quotas'); if(!box) return;
-  const {data,error}=await sb.from('quota_progress').select('dimension,sort_order,label,quota,quota_type,achieved,deficit').order('dimension').order('sort_order');
+  const {data,error}=await sb.from('quota_progress').select('dimension,sort_order,label,quota,achieved,deficit').order('dimension').order('sort_order');
   if(error||!data) return;
   box.textContent='';
   const order=['Country','Industry','Employee size','Job title'];
@@ -168,16 +172,16 @@ async function loadQuotas(){
   order.forEach(dim=>{
     const rows=data.filter(r=>r.dimension===dim); if(!rows.length) return;
     const card=el('div',null,'card'); card.appendChild(el('h2','Quota: '+dim));
-    const t=el('table'); const h=el('tr'); ['Cell','Quota','Achieved','Deficit','Type'].forEach(x=>h.appendChild(el('th',x))); t.appendChild(h);
+    const t=el('table'); t.className='qt'; const h=el('tr'); ['Cell','Quota','Achieved','Deficit'].forEach(x=>h.appendChild(el('th',x))); t.appendChild(h);
     let tq=0,ta=0;
     rows.forEach(r=>{
       const sub=r.label.startsWith(' ');
       const tr=el('tr');
-      [r.label.trim(), r.quota==null?'':r.quota, r.achieved, r.deficit==null?'':r.deficit, r.quota_type||''].forEach((v,i)=>{const td=el('td',String(v)); if(sub&&i===0) td.style.paddingLeft='24px'; if(i===3&&r.deficit!=null&&r.deficit<=0) td.className='ok'; tr.appendChild(td);});
+      [r.label.trim(), r.quota==null?'':r.quota, r.achieved, r.deficit==null?'':r.deficit].forEach((v,i)=>{const td=el('td',String(v)); if(sub&&i===0) td.style.paddingLeft='24px'; if(i===3&&r.deficit!=null&&r.deficit<=0) td.className='ok'; tr.appendChild(td);});
       t.appendChild(tr);
       if(!sub){ if(r.quota!=null) tq+=r.quota; ta+=r.achieved; }
     });
-    if(dim!=='Industry'){ const tr=el('tr'); ['Total',tq,ta,tq-ta,''].forEach(v=>{const td=el('td',String(v)); td.style.fontWeight='bold'; tr.appendChild(td);}); t.appendChild(tr); }
+    if(dim!=='Industry'){ const tr=el('tr'); tr.className='tot'; ['Total',tq,ta,tq-ta].forEach(v=>{const td=el('td',String(v)); td.style.fontWeight='bold'; tr.appendChild(td);}); t.appendChild(tr); }
     card.appendChild(t); wrap.appendChild(card);
   });
   box.appendChild(wrap);
